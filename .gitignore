@@ -1,0 +1,11 @@
+.venv/
+.local/
+venv/
+__pycache__/
+*.py[cod]
+*.pid
+.npm-cache/
+.npm-logs/
+.pnpm-store/
+node_modules/
+dist/

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import api from '@/api/client'
 import type { DashboardStats, Appointment } from '@/api/types'
-import { SERVICE_LABELS, STATUS_LABELS } from '@/api/types'
+import { SERVICE_LABELS } from '@/api/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { AppointmentStatusBadge } from '@/components/AppointmentStatusBadge'
 import { Users, Calendar, CalendarCheck, Banknote } from 'lucide-react'
 
 function StatCard({ title, value, icon: Icon, color }: { title: string; value: string | number; icon: any; color: string }) {
@@ -22,11 +22,6 @@ function StatCard({ title, value, icon: Icon, color }: { title: string; value: s
       </CardContent>
     </Card>
   )
-}
-
-function statusBadge(status: string) {
-  const map: Record<string, any> = { scheduled: 'default', completed: 'success', cancelled: 'destructive' }
-  return <Badge variant={map[status] || 'default'}>{STATUS_LABELS[status]}</Badge>
 }
 
 export default function DashboardPage() {
@@ -80,7 +75,7 @@ export default function DashboardPage() {
                       <td className="py-3">{appt.patient_name}</td>
                       <td className="py-3">{appt.time.substring(0, 5)}</td>
                       <td className="py-3">{SERVICE_LABELS[appt.service_type]}</td>
-                      <td className="py-3">{statusBadge(appt.status)}</td>
+                      <td className="py-3"><AppointmentStatusBadge status={appt.status} /></td>
                     </tr>
                   ))}
                 </tbody>

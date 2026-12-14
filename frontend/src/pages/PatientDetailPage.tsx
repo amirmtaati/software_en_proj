@@ -2,21 +2,16 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '@/api/client'
 import type { Patient, Appointment, Treatment } from '@/api/types'
-import { GENDER_LABELS, SERVICE_LABELS, STATUS_LABELS } from '@/api/types'
+import { GENDER_LABELS, SERVICE_LABELS } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { AppointmentStatusBadge } from '@/components/AppointmentStatusBadge'
 import { Dialog } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { ArrowRight, Plus } from 'lucide-react'
-
-function statusBadge(s: string) {
-  const map: Record<string, any> = { scheduled: 'default', completed: 'success', cancelled: 'destructive' }
-  return <Badge variant={map[s]}>{STATUS_LABELS[s]}</Badge>
-}
 
 const emptyTreatment = { description: '', cost: '', date: new Date().toISOString().slice(0, 10), appointment: '' }
 
@@ -121,7 +116,7 @@ export default function PatientDetailPage() {
                     <td className="py-3 px-6">{a.date}</td>
                     <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                     <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
-                    <td className="py-3 px-6">{statusBadge(a.status)}</td>
+                    <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} /></td>
                   </tr>
                 ))}
               </tbody>

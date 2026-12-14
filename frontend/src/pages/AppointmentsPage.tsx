@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { AppointmentStatusBadge } from '@/components/AppointmentStatusBadge'
 import { Dialog } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { Plus, Pencil, CheckCircle, XCircle } from 'lucide-react'
@@ -16,11 +16,6 @@ import { Plus, Pencil, CheckCircle, XCircle } from 'lucide-react'
 const emptyForm = {
   patient: '', date: new Date().toISOString().slice(0, 10),
   time: '09:00', service_type: 'checkup', status: 'scheduled', notes: ''
-}
-
-function statusBadge(s: string) {
-  const map: Record<string, any> = { scheduled: 'default', completed: 'success', cancelled: 'destructive' }
-  return <Badge variant={map[s]}>{STATUS_LABELS[s]}</Badge>
 }
 
 export default function AppointmentsPage() {
@@ -142,7 +137,7 @@ export default function AppointmentsPage() {
                       <td className="py-3 px-6">{a.date}</td>
                       <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                       <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
-                      <td className="py-3 px-6">{statusBadge(a.status)}</td>
+                      <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} /></td>
                       <td className="py-3 px-6">
                         <div className="flex items-center gap-1 justify-end">
                           <Button size="icon" variant="ghost" onClick={() => openEdit(a)} title="ویرایش">
