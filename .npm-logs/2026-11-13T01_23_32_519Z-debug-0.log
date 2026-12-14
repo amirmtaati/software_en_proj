@@ -1,0 +1,38 @@
+0 verbose cli /home/amir/.nvm/versions/node/v24.21.0/bin/node /home/amir/.nvm/versions/node/v24.21.0/bin/npm
+1 info using npm@11.19.0
+2 info using node@v24.21.0
+3 silly config load:file:/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/npmrc
+4 silly config load:file:/home/amir/Documents/Asal/software-project/.npmrc
+5 silly config load:file:/home/amir/.npmrc
+6 silly config load:file:/home/amir/.nvm/versions/node/v24.21.0/etc/npmrc
+7 verbose title npm create vite@latest frontend --template react-ts
+8 verbose argv "create" "vite@latest" "frontend" "--" "--template" "react-ts"
+9 verbose logfile logs-max:10 dir:/home/amir/Documents/Asal/software-project/.npm-logs/2026-11-13T01_23_32_519Z-
+10 verbose logfile /home/amir/Documents/Asal/software-project/.npm-logs/2026-11-13T01_23_32_519Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+13 verbose type system
+14 verbose stack FetchError: Invalid response body while trying to fetch https://registry.npmjs.org/create-vite: EROFS: read-only file system, open '/home/amir/.npm/_cacache/tmp/***'
+14 verbose stack     at /home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/minipass-fetch/lib/body.js:174:15
+14 verbose stack     at async Response.json (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/minipass-fetch/lib/body.js:75:17)
+14 verbose stack     at async RegistryFetcher.packument (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/pacote/lib/registry.js:98:25)
+14 verbose stack     at async RegistryFetcher.manifest (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/pacote/lib/registry.js:128:23)
+14 verbose stack     at async getManifest (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/libnpmexec/lib/index.js:28:22)
+14 verbose stack     at async missingFromTree (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/libnpmexec/lib/index.js:73:22)
+14 verbose stack     at async /home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/libnpmexec/lib/index.js:199:32
+14 verbose stack     at async Promise.all (index 0)
+14 verbose stack     at async exec (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/node_modules/libnpmexec/lib/index.js:197:3)
+14 verbose stack     at async Init.execCreate (/home/amir/.nvm/versions/node/v24.21.0/lib/node_modules/npm/lib/commands/init.js:141:5)
+15 error code EROFS
+16 error syscall open
+17 error path /home/amir/.npm/_cacache/tmp/***
+18 error errno EROFS
+19 error rofs Invalid response body while trying to fetch https://registry.npmjs.org/create-vite: EROFS: read-only file system, open '/home/amir/.npm/_cacache/tmp/***'
+20 error rofs Often virtualized file systems, or other file systems that don't support symlinks, give this error.
+21 verbose cwd /home/amir/Documents/Asal/software-project
+22 verbose os Linux 6.12.111+deb13-amd64
+23 verbose node v24.21.0
+24 verbose npm  v11.19.0
+25 verbose exit 1
+26 verbose code 1
+27 error A complete log of this run can be found in: /home/amir/Documents/Asal/software-project/.npm-logs/2026-11-13T01_23_32_519Z-debug-0.log

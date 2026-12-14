@@ -1,0 +1,75 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import api from '@/api/client'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { toast } from 'sonner'
+
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ username: '', password: '' })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const res = await api.post('/auth/login/', form)
+      localStorage.setItem('token', res.data.token)
+      localStorage.setItem('full_name', res.data.full_name)
+      toast.success('ورود موفق')
+      navigate('/')
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'خطا در ورود')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-slate-100" dir="rtl">
+      <Card className="w-full max-w-md shadow-lg">
+        <CardHeader className="text-center pb-2">
+          <div className="mx-auto mb-4 w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl">
+            🦷
+          </div>
+          <CardTitle className="text-2xl">مطب دندانپزشکی</CardTitle>
+          <p className="text-sm text-gray-500 mt-1">لطفاً وارد شوید</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="username">نام کاربری</Label>
+              <Input
+                id="username"
+                value={form.username}
+                onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
+                placeholder="نام کاربری"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">رمز عبور</Label>
+              <Input
+                id="password"
+                type="password"
+                value={form.password}
+                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                placeholder="رمز عبور"
+                required
+              />
+            </div>
+            {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? 'در حال ورود...' : 'ورود'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
