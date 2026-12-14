@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '@/api/client'
+import api, { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,29 +23,29 @@ export default function LoginPage() {
       localStorage.setItem('full_name', res.data.full_name)
       toast.success('ورود موفق')
       navigate('/')
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'خطا در ورود')
+    } catch (err) {
+      setError(errorMessage(err))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-slate-100" dir="rtl">
+    <div className="min-h-screen flex items-center justify-center p-5 bg-gradient-to-br from-teal-950 via-teal-800 to-teal-600" dir="rtl">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="text-center pb-2">
           <div className="mx-auto mb-4 w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl">
             🦷
           </div>
           <CardTitle className="text-2xl">مطب دندانپزشکی</CardTitle>
-          <p className="text-sm text-gray-500 mt-1">لطفاً وارد شوید</p>
+          <p className="text-sm text-gray-500 mt-1">{import.meta.env.VITE_CLINIC_DEMO ? 'نسخه نمایشی • داده‌های آزمایشی' : 'لطفاً وارد شوید'}</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="username">نام کاربری</Label>
               <Input
-                id="username"
+                id="username" autoComplete="username"
                 value={form.username}
                 onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
                 placeholder="نام کاربری"
@@ -55,7 +55,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <Label htmlFor="password">رمز عبور</Label>
               <Input
-                id="password"
+                id="password" autoComplete="current-password"
                 type="password"
                 value={form.password}
                 onChange={e => setForm(f => ({ ...f, password: e.target.value }))}

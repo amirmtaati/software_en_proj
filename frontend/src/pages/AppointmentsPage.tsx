@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import api from '@/api/client'
+import { Link, useSearchParams } from 'react-router-dom'
+import { clinicDate, persianDate } from '@/lib/dates'
+import api, { errorMessage } from '@/api/client'
 import type { Appointment, Patient } from '@/api/types'
 import { SERVICE_LABELS, STATUS_LABELS } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -14,14 +16,15 @@ import { toast } from 'sonner'
 import { Plus, Pencil, CheckCircle, XCircle } from 'lucide-react'
 
 const emptyForm = {
-  patient: '', date: new Date().toISOString().slice(0, 10),
+  patient: '', date: '',
   time: '09:00', service_type: 'checkup', status: 'scheduled', notes: ''
 }
 
 export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [patients, setPatients] = useState<Patient[]>([])
-  const [dateFilter, setDateFilter] = useState('')
+  const [params] = useSearchParams()
+  const [dateFilter, setDateFilter] = useState(params.get('date') || '')
   const [statusFilter, setStatusFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -29,23 +32,31 @@ export default function AppointmentsPage() {
   const [form, setForm] = useState({ ...emptyForm })
   const [saving, setSaving] = useState(false)
 
-  const fetchAppts = async () => {
-    setLoading(true)
-    const params: any = {}
-    if (dateFilter) params.date = dateFilter
-    if (statusFilter) params.status = statusFilter
-    const res = await api.get('/appointments/', { params })
-    setAppointments(res.data.results ?? res.data)
-    setLoading(false)
+  const [revision, setRevision] = useState(0)
+  function refreshAppointments() {
+    setRevision(value => value + 1)
   }
 
   useEffect(() => {
-    api.get('/patients/?page_size=1000').then(r => setPatients(r.data.results ?? r.data))
+    api.get<Patient[]>('/patients/').then(r => setPatients(r.data))
+      .catch(error => toast.error(errorMessage(error)))
   }, [])
 
-  useEffect(() => { fetchAppts() }, [dateFilter, statusFilter])
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const params = { date: dateFilter, status: statusFilter }
+    api.get<Appointment[]>('/appointments/', { params, signal })
+      .then(response => setAppointments(response.data))
+      .catch(error => {
+        if (!signal.aborted) toast.error(errorMessage(error))
+      }).finally(() => {
+        if (!signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [dateFilter, statusFilter, revision])
 
-  const openCreate = () => { setEditing(null); setForm({ ...emptyForm }); setDialogOpen(true) }
+  const openCreate = () => { setEditing(null); setForm({ ...emptyForm, date: dateFilter || clinicDate() }); setDialogOpen(true) }
   const openEdit = (a: Appointment) => {
     setEditing(a)
     setForm({ patient: String(a.patient), date: a.date, time: a.time.substring(0, 5), service_type: a.service_type, status: a.status, notes: a.notes })
@@ -65,9 +76,9 @@ export default function AppointmentsPage() {
         toast.success('نوبت ثبت شد')
       }
       setDialogOpen(false)
-      fetchAppts()
-    } catch {
-      toast.error('خطا در ذخیره نوبت')
+      refreshAppointments()
+    } catch (error) {
+      toast.error(errorMessage(error))
     } finally {
       setSaving(false)
     }
@@ -76,14 +87,14 @@ export default function AppointmentsPage() {
   const markComplete = async (a: Appointment) => {
     await api.patch(`/appointments/${a.id}/complete/`)
     toast.success('نوبت تکمیل شد')
-    fetchAppts()
+    refreshAppointments()
   }
 
   const markCancelled = async (a: Appointment) => {
     if (!confirm('آیا می‌خواهید این نوبت را لغو کنید؟')) return
     await api.patch(`/appointments/${a.id}/`, { status: 'cancelled' })
     toast.success('نوبت لغو شد')
-    fetchAppts()
+    refreshAppointments()
   }
 
   return (
@@ -133,8 +144,8 @@ export default function AppointmentsPage() {
                 <tbody>
                   {appointments.map(a => (
                     <tr key={a.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-6 font-medium">{a.patient_name}</td>
-                      <td className="py-3 px-6">{a.date}</td>
+                      <td className="py-3 px-6 font-medium"><Link className="text-teal-700 hover:underline" to={`/patients/${a.patient}`}>{a.patient_name}</Link></td>
+                      <td className="py-3 px-6">{persianDate(a.date)}</td>
                       <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                       <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
                       <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} /></td>
@@ -145,10 +156,10 @@ export default function AppointmentsPage() {
                           </Button>
                           {a.status === 'scheduled' && (
                             <>
-                              <Button size="icon" variant="ghost" onClick={() => markComplete(a)} title="تکمیل" className="text-green-600">
+                              <Button size="icon" variant="ghost" onClick={() => markComplete(a).catch(error => toast.error(errorMessage(error)))} title="تکمیل" className="text-green-600">
                                 <CheckCircle className="h-4 w-4" />
                               </Button>
-                              <Button size="icon" variant="ghost" onClick={() => markCancelled(a)} title="لغو" className="text-red-500">
+                              <Button size="icon" variant="ghost" onClick={() => markCancelled(a).catch(error => toast.error(errorMessage(error)))} title="لغو" className="text-red-500">
                                 <XCircle className="h-4 w-4" />
                               </Button>
                             </>

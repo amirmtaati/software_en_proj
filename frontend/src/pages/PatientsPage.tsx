@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '@/api/client'
+import api, { errorMessage } from '@/api/client'
 import type { Patient } from '@/api/types'
 import { GENDER_LABELS } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { Plus, Search, Eye, Pencil, Trash2 } from 'lucide-react'
@@ -60,18 +60,25 @@ export default function PatientsPage() {
   const [form, setForm] = useState({ ...emptyForm })
   const [saving, setSaving] = useState(false)
 
-  const fetchPatients = async (q = '') => {
+  const fetchPatients = async (q: string, signal?: AbortSignal) => {
     setLoading(true)
-    const res = await api.get('/patients/', { params: q ? { search: q } : {} })
-    setPatients(res.data.results ?? res.data)
-    setLoading(false)
+    try {
+      const res = await api.get<Patient[]>('/patients/', { params: { search: q }, signal })
+      setPatients(res.data)
+    } catch (error) {
+      if (!signal?.aborted) toast.error(errorMessage(error))
+    } finally {
+      if (!signal?.aborted) setLoading(false)
+    }
   }
 
-  useEffect(() => { fetchPatients() }, [])
-
   useEffect(() => {
-    const t = setTimeout(() => fetchPatients(search), 300)
-    return () => clearTimeout(t)
+    const controller = new AbortController()
+    const timer = setTimeout(() => fetchPatients(search, controller.signal), 200)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [search])
 
   const openCreate = () => { setEditing(null); setForm({ ...emptyForm }); setDialogOpen(true) }
@@ -94,18 +101,22 @@ export default function PatientsPage() {
       }
       setDialogOpen(false)
       fetchPatients(search)
-    } catch {
-      toast.error('خطا در ذخیره اطلاعات')
+    } catch (error) {
+      toast.error(errorMessage(error))
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async (p: Patient) => {
-    if (!confirm(`آیا از حذف بیمار "${p.first_name} ${p.last_name}" مطمئن هستید؟`)) return
-    await api.delete(`/patients/${p.id}/`)
-    toast.success('بیمار حذف شد')
-    fetchPatients(search)
+    if (!confirm(`پرونده ${p.full_name} بایگانی و نوبت‌های باز او لغو شود؟`)) return
+    try {
+      await api.delete(`/patients/${p.id}/`)
+      toast.success('پرونده بایگانی شد')
+      fetchPatients(search)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
   }
 
   return (
@@ -161,7 +172,7 @@ export default function PatientsPage() {
                           <Button size="icon" variant="ghost" onClick={() => openEdit(p)} title="ویرایش">
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" onClick={() => handleDelete(p)} title="حذف" className="text-red-500 hover:text-red-700">
+                          <Button size="icon" variant="ghost" onClick={() => handleDelete(p)} title="بایگانی" className="text-red-500 hover:text-red-700">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>

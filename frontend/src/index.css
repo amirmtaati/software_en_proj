@@ -23,3 +23,52 @@ body {
 input, textarea, select, button {
   font-family: 'Vazirmatn', sans-serif;
 }
+
+@theme {
+  --color-blue-600: #08766e;
+  --color-blue-700: #075c57;
+  --color-blue-500: #15978d;
+}
+
+.metric {
+  padding: 1.2rem;
+  border: 1px solid #dfe8e9;
+  border-radius: 1rem;
+  background: white;
+  color: #516274;
+  font-size: .875rem;
+}
+.metric strong {
+  display: block;
+  color: #102e38;
+  font-size: clamp(1.1rem, 2vw, 1.7rem);
+  margin-top: .5rem;
+}
+th, td { padding: .9rem .8rem; }
+th { background: #f1f6f7; color: #45606b; white-space: nowrap; }
+tbody tr { border-top: 1px solid #ecf0f3; }
+tbody tr:hover { background: #f7fcfb; }
+.teeth {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: .25rem;
+  margin: .65rem 0;
+}
+.teeth button {
+  border: 1px solid #c7d4db;
+  border-radius: 45% 45% 9px 9px;
+  height: 3.2rem;
+  color: #355261;
+  background: #f6f9fa;
+  cursor: pointer;
+}
+.teeth + .teeth button { border-radius: 9px 9px 45% 45%; }
+.teeth button:nth-child(8) { margin-right: .35rem; }
+.teeth .treated { background: #ccf5e7; border-color: #32b68e; color: #075344; }
+.teeth button:hover, .teeth button[aria-pressed=true] { background: #09695f; color: white; }
+@media print {
+  aside, button, [data-sonner-toaster] { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; }
+  tr, .metric, .teeth { break-inside: avoid; }
+  .overflow-x-auto { overflow: visible; }
+}

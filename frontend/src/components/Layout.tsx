@@ -6,9 +6,9 @@ export default function Layout() {
   if (!token) return <Navigate to="/login" replace />
 
   return (
-    <div className="flex min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-slate-50" dir="rtl">
       <Sidebar />
-      <main className="flex-1 mr-64 p-8">
+      <main className="lg:mr-60 p-4 md:p-8 max-w-[1500px]">
         <Outlet />
       </main>
     </div>

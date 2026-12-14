@@ -23,3 +23,13 @@ api.interceptors.response.use(
 )
 
 export default api
+
+export function errorMessage(error: unknown) {
+  if (!axios.isAxiosError(error) || !error.response) return 'ارتباط با سرور برقرار نشد.'
+  const data = error.response.data
+  if (typeof data === 'object' && data) {
+    const message = Object.values(data).flat()[0]
+    if (typeof message === 'string' && /[آ-ی]/.test(message)) return message
+  }
+  return 'درخواست انجام نشد. اطلاعات را بررسی کنید.'
+}

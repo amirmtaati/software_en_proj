@@ -1,89 +1,68 @@
 import { useEffect, useState } from 'react'
-import api from '@/api/client'
-import type { DashboardStats, Appointment } from '@/api/types'
+import { Link } from 'react-router-dom'
+import { CalendarDays, Users, Wallet, CalendarClock, ArrowLeft } from 'lucide-react'
+import api, { errorMessage } from '@/api/client'
+import type { DashboardStats } from '@/api/types'
 import { SERVICE_LABELS } from '@/api/types'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { AppointmentStatusBadge } from '@/components/AppointmentStatusBadge'
-import { Users, Calendar, CalendarCheck, Banknote } from 'lucide-react'
-
-function StatCard({ title, value, icon: Icon, color }: { title: string; value: string | number; icon: any; color: string }) {
-  return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-500">{title}</p>
-            <p className="text-3xl font-bold mt-1">{value}</p>
-          </div>
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${color}`}>
-            <Icon className="h-6 w-6 text-white" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
+import { Card } from '@/components/ui/card'
+import { clinicDate, persianDate } from '@/lib/dates'
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-
+  const [error, setError] = useState('')
   useEffect(() => {
-    api.get('/dashboard/stats/').then(r => setStats(r.data)).finally(() => setLoading(false))
+    api.get<DashboardStats>('/dashboard/stats/').then(r => setStats(r.data))
+      .catch(error => setError(errorMessage(error)))
   }, [])
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">در حال بارگذاری...</div>
-  if (!stats) return <div className="text-red-500">خطا در بارگذاری داده‌ها</div>
+  if (!stats) return <p>{error || 'در حال دریافت برنامه…'}</p>
+  const today = '/appointments?date=' + clinicDate()
+  const visits = stats.today_appointments_list
+  const next = visits.find(visit => visit.status === 'scheduled')
+  const metrics = [
+    { title: 'بیماران امروز', value: stats.today_patients, icon: Users, link: '/patients' },
+    { title: 'نوبت‌های امروز', value: stats.today_appointments, icon: CalendarDays, link: today },
+    { title: 'نوبت‌های فردا', value: stats.tomorrow_appointments, icon: CalendarClock, link: '/appointments?date=' + clinicDate(1) },
+    { title: 'درآمد امروز (تومان)', value: stats.today_income, icon: Wallet, link: '/reports' },
+  ]
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">داشبورد</h1>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="بیماران امروز" value={stats.today_patients} icon={Users} color="bg-blue-500" />
-        <StatCard title="نوبت‌های امروز" value={stats.today_appointments} icon={Calendar} color="bg-green-500" />
-        <StatCard title="نوبت‌های فردا" value={stats.tomorrow_appointments} icon={CalendarCheck} color="bg-orange-500" />
-        <StatCard
-          title="درآمد امروز (تومان)"
-          value={Number(stats.today_income).toLocaleString('fa-IR')}
-          icon={Banknote}
-          color="bg-purple-500"
-        />
+  return <section className="space-y-6">
+    <header className="flex flex-wrap gap-3 items-center justify-between">
+      <div>
+        <h1 className="text-2xl font-bold">برنامه مطب</h1>
+        <p className="text-slate-500 mt-2">{persianDate(clinicDate())}</p>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>نوبت‌های امروز</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {stats.today_appointments_list.length === 0 ? (
-            <p className="text-gray-500 text-sm text-center py-8">نوبتی برای امروز ثبت نشده است</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 text-gray-600">
-                    <th className="text-right pb-3 font-medium">بیمار</th>
-                    <th className="text-right pb-3 font-medium">ساعت</th>
-                    <th className="text-right pb-3 font-medium">نوع خدمت</th>
-                    <th className="text-right pb-3 font-medium">وضعیت</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.today_appointments_list.map((appt: Appointment) => (
-                    <tr key={appt.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3">{appt.patient_name}</td>
-                      <td className="py-3">{appt.time.substring(0, 5)}</td>
-                      <td className="py-3">{SERVICE_LABELS[appt.service_type]}</td>
-                      <td className="py-3"><AppointmentStatusBadge status={appt.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Link to={today} className="bg-teal-700 text-white rounded-xl px-5 py-3 text-sm">مدیریت نوبت‌های امروز</Link>
+    </header>
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      {metrics.map(({ title, value, icon: Icon, link }) =>
+        <Link key={title} to={link} className="metric hover:border-teal-500">
+          <Icon size={21} className="mb-3 text-teal-700" />{title}
+          <strong>{value.toLocaleString('fa-IR')}</strong>
+        </Link>)}
     </div>
-  )
+    {next && <Link className="block bg-teal-900 rounded-2xl text-white p-6" to={'/patients/' + next.patient}>
+      <p className="text-teal-200 text-sm">اولین نوبت باز • ساعت {next.time.slice(0, 5)}</p>
+      <div className="flex items-center justify-between gap-3 mt-3">
+        <h2 className="text-xl font-bold">{next.patient_name} · {SERVICE_LABELS[next.service_type]}</h2>
+        <span className="flex items-center gap-2 text-sm">پرونده بیمار <ArrowLeft size={18} /></span>
+      </div>
+      {next.notes && <p className="mt-3 text-teal-100">{next.notes}</p>}
+    </Link>}
+    <Card className="p-5 overflow-x-auto">
+      <h2 className="font-bold mb-4">نوبت‌های امروز</h2>
+      {!visits.length ? <p>برای امروز نوبتی ثبت نشده است.</p> :
+        <table className="w-full text-right text-sm">
+          <thead><tr>{['ساعت','بیمار','خدمت','وضعیت','پرونده'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{visits.map(visit => <tr key={visit.id}>
+            <td dir="ltr" className="text-right">{visit.time.slice(0, 5)}</td>
+            <td>{visit.patient_name}</td>
+            <td>{SERVICE_LABELS[visit.service_type]}</td>
+            <td><AppointmentStatusBadge status={visit.status} /></td>
+            <td><Link className="text-teal-700" to={'/patients/' + visit.patient}>مشاهده</Link></td>
+          </tr>)}</tbody>
+        </table>}
+    </Card>
+  </section>
 }

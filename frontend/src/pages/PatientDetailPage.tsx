@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import api from '@/api/client'
+import { teeth } from '@/lib/teeth'
+import { ToothChart } from '@/components/ToothChart'
+import { clinicDate, persianDate } from '@/lib/dates'
+import api, { errorMessage } from '@/api/client'
 import type { Patient, Appointment, Treatment } from '@/api/types'
 import { GENDER_LABELS, SERVICE_LABELS } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -13,10 +16,14 @@ import { Dialog } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { ArrowRight, Plus } from 'lucide-react'
 
-const emptyTreatment = { description: '', cost: '', date: new Date().toISOString().slice(0, 10), appointment: '' }
+const emptyTreatment = { tooth: '', description: '', cost: '', date: '', appointment: '' }
 
 export default function PatientDetailPage() {
   const { id } = useParams()
+  return <PatientRecord key={id} id={id!} />
+}
+
+function PatientRecord({ id }: { id: string }) {
   const navigate = useNavigate()
   const [patient, setPatient] = useState<Patient | null>(null)
   const [appointments, setAppointments] = useState<Appointment[]>([])
@@ -26,32 +33,53 @@ export default function PatientDetailPage() {
   const [tForm, setTForm] = useState({ ...emptyTreatment })
   const [saving, setSaving] = useState(false)
 
-  const load = async () => {
-    setLoading(true)
-    const [pRes, aRes, tRes] = await Promise.all([
-      api.get(`/patients/${id}/`),
-      api.get('/appointments/', { params: { patient: id } }),
-      api.get('/treatments/', { params: { patient: id } }),
-    ])
-    setPatient(pRes.data)
-    setAppointments(aRes.data.results ?? aRes.data)
-    setTreatments(tRes.data.results ?? tRes.data)
-    setLoading(false)
+  const [selected, setSelected] = useState<number | null>(null)
+  const visible = selected ? treatments.filter(t => t.tooth === selected) : treatments
+
+  function openTreatment(appointment?: Appointment) {
+    setTForm({
+      ...emptyTreatment,
+      date: appointment?.date ?? clinicDate(),
+      appointment: appointment ? String(appointment.id) : '',
+      tooth: selected ? String(selected) : '',
+    })
+    setTreatmentDialog(true)
   }
 
-  useEffect(() => { load() }, [id])
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const filter = { params: { patient: id }, signal }
+    Promise.all([
+      api.get<Patient>(`/patients/${id}/`, { signal }),
+      api.get<Appointment[]>('/appointments/', filter),
+      api.get<Treatment[]>('/treatments/', filter),
+    ]).then(([record, visits, history]) => {
+      setPatient(record.data)
+      setAppointments(visits.data)
+      setTreatments(history.data)
+    }).catch(error => {
+      if (!signal.aborted) toast.error(errorMessage(error))
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [id])
 
   const handleAddTreatment = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
     try {
-      await api.post('/treatments/', { ...tForm, patient: id, appointment: tForm.appointment || null })
+      const response = await api.post<Treatment>('/treatments/', {
+        ...tForm, patient: id, appointment: tForm.appointment || null, tooth: tForm.tooth || null,
+      })
+      setTreatments([response.data, ...treatments].sort((a, b) => b.date.localeCompare(a.date)))
+      setSelected(response.data.tooth)
       toast.success('درمان ثبت شد')
       setTreatmentDialog(false)
       setTForm({ ...emptyTreatment })
-      load()
-    } catch {
-      toast.error('خطا در ثبت درمان')
+    } catch (error) {
+      toast.error(errorMessage(error))
     } finally {
       setSaving(false)
     }
@@ -62,7 +90,7 @@ export default function PatientDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => window.print()} variant="outline">
           <span className="ml-2">پرینت سوابق</span>
         </Button>
@@ -80,7 +108,7 @@ export default function PatientDetailPage() {
             {[
               ['تلفن', patient.phone],
               ['جنسیت', GENDER_LABELS[patient.gender]],
-              ['تاریخ تولد', patient.birth_date || '—'],
+              ['تاریخ تولد', patient.birth_date ? persianDate(patient.birth_date) : '—'],
               ['تاریخ ثبت', new Date(patient.created_at).toLocaleDateString('fa-IR')],
               ['آدرس', patient.address || '—'],
               ['توضیحات', patient.notes || '—'],
@@ -94,10 +122,11 @@ export default function PatientDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Appointments */}
+      <ToothChart selected={selected} onSelect={setSelected} treatments={treatments}
+        onAdd={() => openTreatment()} />
       <Card>
         <CardHeader><CardTitle>تاریخچه نوبت‌ها</CardTitle></CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           {appointments.length === 0 ? (
             <p className="text-center text-gray-500 py-6 text-sm">نوبتی ثبت نشده</p>
           ) : (
@@ -113,10 +142,12 @@ export default function PatientDetailPage() {
               <tbody>
                 {appointments.map(a => (
                   <tr key={a.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-6">{a.date}</td>
+                    <td className="py-3 px-6">{persianDate(a.date)}</td>
                     <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                     <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
-                    <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} /></td>
+                    <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} />
+                      {a.status === 'completed' && <Button variant="link" size="sm"
+                        onClick={() => openTreatment(a)}>ثبت درمان این نوبت</Button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -128,13 +159,13 @@ export default function PatientDetailPage() {
       {/* Treatments */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>سوابق درمان</CardTitle>
-          <Button size="sm" onClick={() => setTreatmentDialog(true)}>
+          <CardTitle>سوابق درمان {selected && 'دندان ' + selected}</CardTitle>
+          <Button size="sm" onClick={() => openTreatment()}>
             <Plus className="h-4 w-4 ml-1" /> افزودن درمان
           </Button>
         </CardHeader>
-        <CardContent className="p-0">
-          {treatments.length === 0 ? (
+        <CardContent className="p-0 overflow-x-auto">
+          {visible.length === 0 ? (
             <p className="text-center text-gray-500 py-6 text-sm">درمانی ثبت نشده</p>
           ) : (
             <table className="w-full text-sm">
@@ -146,10 +177,10 @@ export default function PatientDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {treatments.map(t => (
+                {visible.map(t => (
                   <tr key={t.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-6">{t.date}</td>
-                    <td className="py-3 px-6">{t.description}</td>
+                    <td className="py-3 px-6">{persianDate(t.date)}</td>
+                    <td className="py-3 px-6">{t.tooth && <b className="ml-2 text-teal-700">دندان {t.tooth}</b>}{t.description}</td>
                     <td className="py-3 px-6">{Number(t.cost).toLocaleString('fa-IR')}</td>
                   </tr>
                 ))}
@@ -173,7 +204,14 @@ export default function PatientDetailPage() {
             <Label>هزینه (تومان) *</Label>
             <Input type="number" value={tForm.cost} onChange={e => setTForm(f => ({ ...f, cost: e.target.value }))} required min="0" />
           </div>
-          {appointments.length > 0 && (
+          <label className="block text-sm">شماره دندان
+            <select className="block w-full border border-gray-300 rounded-md h-10" value={tForm.tooth}
+              onChange={e => setTForm({ ...tForm, tooth: e.target.value })}>
+              <option value="">درمان عمومی</option>
+              {teeth.map(number => <option key={number} value={number}>{number}</option>)}
+            </select>
+          </label>
+          {appointments.some(a => a.status === 'completed') && (
             <div className="space-y-1">
               <Label>نوبت مرتبط (اختیاری)</Label>
               <select
@@ -182,8 +220,8 @@ export default function PatientDetailPage() {
                 onChange={e => setTForm(f => ({ ...f, appointment: e.target.value }))}
               >
                 <option value="">بدون نوبت</option>
-                {appointments.map(a => (
-                  <option key={a.id} value={a.id}>{a.date} — {SERVICE_LABELS[a.service_type]}</option>
+                {appointments.filter(a => a.status === 'completed').map(a => (
+                  <option key={a.id} value={a.id}>{persianDate(a.date)} — {a.time.slice(0,5)} — {SERVICE_LABELS[a.service_type]}</option>
                 ))}
               </select>
             </div>

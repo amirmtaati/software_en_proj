@@ -1,4 +1,6 @@
-from datetime import date, timedelta, time
+from datetime import timedelta, time
+from django.db import transaction
+from django.utils import timezone
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from clinic.models import Patient, Appointment, Treatment
@@ -7,6 +9,10 @@ from clinic.models import Patient, Appointment, Treatment
 class Command(BaseCommand):
     help = 'Seed initial data: doctor account + sample patients/appointments'
 
+    def add_arguments(self, parser):
+        parser.add_argument('--demo', action='store_true')
+
+    @transaction.atomic
     def handle(self, *args, **options):
         # Create doctor user
         if not User.objects.filter(username='doctor').exists():
@@ -37,7 +43,7 @@ class Command(BaseCommand):
             if created:
                 self.stdout.write(f"  بیمار {p} ساخته شد")
 
-        today = date.today()
+        today = timezone.localdate()
         tomorrow = today + timedelta(days=1)
 
         # Today appointments
@@ -70,6 +76,30 @@ class Command(BaseCommand):
             )
             self.stdout.write('  درمان نمونه ثبت شد')
 
+        if options['demo']:
+            self.add_history(patients, today)
+
         self.stdout.write(self.style.SUCCESS('داده‌های اولیه با موفقیت ثبت شدند'))
         self.stdout.write('  نام کاربری: doctor')
         self.stdout.write('  رمز عبور: doctor123')
+
+    def add_history(self, patients, today):
+        examples = [
+            (2, 0, 16, 'filling', 26, 'ترمیم دندان', 950000),
+            (4, 1, 9, 'checkup', 11, 'معاینه دوره‌ای', 250000),
+            (6, 0, 10, 'checkup', 26, 'معاینه اولیه', 250000),
+            (10, 2, 15, 'root_canal', 36, 'عصب‌کشی', 2400000),
+            (18, 0, 11, 'filling', 14, 'ترمیم دندان', 850000),
+        ]
+        for days, index, hour, service, tooth, description, cost in examples:
+            patient = patients[index]
+            day = today - timedelta(days=days)
+            visit, created = Appointment.objects.get_or_create(
+                date=day, time=time(hour),
+                defaults={'patient': patient, 'service_type': service, 'status': 'completed'},
+            )
+            if created:
+                Treatment.objects.create(
+                    patient=patient, appointment=visit, date=day,
+                    tooth=tooth, description=description, cost=cost,
+                )

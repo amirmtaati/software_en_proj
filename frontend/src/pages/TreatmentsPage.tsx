@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import api from '@/api/client'
+import { persianDate } from '@/lib/dates'
+import { toast } from 'sonner'
+import api, { errorMessage } from '@/api/client'
 import type { Treatment } from '@/api/types'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 
@@ -11,10 +13,10 @@ export default function TreatmentsPage() {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    api.get('/treatments/').then(r => setTreatments(r.data.results ?? r.data)).finally(() => setLoading(false))
+    api.get('/treatments/').then(r => setTreatments(r.data.results ?? r.data)).catch(error => toast.error(errorMessage(error))).finally(() => setLoading(false))
   }, [])
 
-  const filtered = treatments.filter(t => t.patient_name.includes(search) || t.description.includes(search))
+  const filtered = treatments.filter(t => t.patient_name.includes(search) || t.description.includes(search) || String(t.tooth ?? '').includes(search))
 
   return (
     <div className="space-y-6">
@@ -26,10 +28,10 @@ export default function TreatmentsPage() {
             <Input placeholder="جستجو در بیماران یا شرح درمان..." value={search} onChange={e => setSearch(e.target.value)} className="pr-9" />
           </div>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           {loading ? (
             <div className="text-center py-12 text-gray-500">در حال بارگذاری...</div>
-          ) : (
+          ) : filtered.length === 0 ? <p className="p-6">درمانی پیدا نشد.</p> : (
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200">
                 <tr className="text-gray-600">
@@ -42,9 +44,9 @@ export default function TreatmentsPage() {
               <tbody>
                 {filtered.map(t => (
                   <tr key={t.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-6">{t.date}</td>
+                    <td className="py-3 px-6">{persianDate(t.date)}</td>
                     <td className="py-3 px-6">{t.patient_name}</td>
-                    <td className="py-3 px-6">{t.description}</td>
+                    <td className="py-3 px-6">{t.tooth && <b className="ml-2 text-teal-700">دندان {t.tooth}</b>}{t.description}</td>
                     <td className="py-3 px-6">{Number(t.cost).toLocaleString('fa-IR')}</td>
                   </tr>
                 ))}

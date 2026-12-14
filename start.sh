@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --demo ) ]]; then
+  echo "Usage: ./start.sh [--demo]" >&2
+  exit 1
+fi
 if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' 2>/dev/null; then
   echo "Install Node.js 24 or newer (including npm), then run this script again." >&2
   exit 1
@@ -32,12 +36,18 @@ if [[ ! -f node_modules/vite/bin/vite.js ]] ||
 fi
 cd "$root"
 
-export CLINIC_DATABASE="$root/.local/clinic.sqlite3"
-[[ -s "$CLINIC_DATABASE" ]] || rm -f .local/seeded
+data_dir="$root/.local"
+if [[ ${1:-} == --demo ]]; then
+  data_dir="$data_dir/demo-$(TZ=Asia/Tehran date +%F)"
+  mkdir -p "$data_dir"
+  export VITE_CLINIC_DEMO=true
+fi
+export CLINIC_DATABASE="$data_dir/clinic.sqlite3"
+[[ -s "$CLINIC_DATABASE" ]] || rm -f "$data_dir/seeded"
 "$python" backend/manage.py migrate --noinput
-if [[ ! -f .local/seeded ]]; then
-  "$python" backend/manage.py seed
-  touch .local/seeded
+if [[ ! -f "$data_dir/seeded" ]]; then
+  "$python" backend/manage.py seed "$@"
+  touch "$data_dir/seeded"
 fi
 
 pids=()

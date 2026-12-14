@@ -25,6 +25,7 @@ export interface Appointment {
 }
 
 export interface Treatment {
+  tooth: number | null
   id: number
   patient: number
   patient_name: string

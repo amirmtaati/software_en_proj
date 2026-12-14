@@ -56,6 +56,7 @@ class Treatment(models.Model):
     appointment = models.ForeignKey(
         Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name='treatments'
     )
+    tooth = models.PositiveSmallIntegerField(null=True, blank=True)
     description = models.TextField()
     cost = models.DecimalField(max_digits=12, decimal_places=0)
     date = models.DateField()
