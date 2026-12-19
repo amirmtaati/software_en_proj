@@ -1,0 +1,10 @@
+*
+!backend/
+!frontend/
+backend/*.sqlite3*
+backend/**/__pycache__/
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+**/.env*
+**/*.tsbuildinfo
