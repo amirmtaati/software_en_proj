@@ -2,7 +2,7 @@ services:
   clinic:
     build: .
     ports:
-      - "127.0.0.1:${CLINIC_PORT:-3000}:8000"
+      - "127.0.0.1:${CLINIC_PORT:-3100}:8000"
     volumes:
       - clinic-data:/data
     healthcheck:
