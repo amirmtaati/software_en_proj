@@ -1,6 +1,10 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Users, Calendar, Stethoscope, LogOut, ChartColumn } from 'lucide-react'
-import api from '@/api/client'
+import { useState } from 'react'
+import api, { errorMessage } from '@/api/client'
+import { Button } from './ui/button'
+import { Dialog } from './ui/dialog'
+import { Input } from './ui/input'
 import { toast } from 'sonner'
 
 const navItems = [
@@ -13,7 +17,38 @@ const navItems = [
 
 export default function Sidebar() {
   const navigate = useNavigate()
-  const fullName = localStorage.getItem('full_name') || 'دکتر'
+  const [fullName, setFullName] = useState(localStorage.getItem('full_name') || 'دکتر')
+  const [name, setName] = useState<{first_name: string; last_name: string} | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function editProfile() {
+    setBusy(true)
+    try {
+      const response = await api.get('/auth/profile/')
+      setName(response.data)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveProfile(event: React.FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const { data } = await api.put('/auth/profile/', name)
+      const displayName = data.first_name + ' ' + data.last_name
+      localStorage.setItem('full_name', displayName)
+      setFullName(displayName)
+      setName(null)
+      toast.success('نام پزشک ذخیره شد')
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const handleLogout = async () => {
     try {
@@ -27,17 +62,33 @@ export default function Sidebar() {
 
   return (
     <aside className="bg-slate-900 text-white flex lg:flex-col lg:fixed lg:w-60 right-0 inset-y-0 z-40">
-      <div className="hidden lg:block p-6 border-b border-slate-700">
+      <button onClick={editProfile} disabled={busy} aria-label="ویرایش نام پزشک"
+        className="p-2 lg:p-5 lg:border-b border-slate-700 hover:bg-slate-800 text-right">
+
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-bold text-lg">
-            د
+          <div className="w-10 h-10 shrink-0 rounded-full bg-blue-500 flex items-center justify-center font-bold text-lg">
+            {fullName[0]}
           </div>
-          <div>
-            <p className="font-semibold text-sm">{fullName}</p>
+          <div className="hidden lg:block min-w-0">
+            <p className="font-semibold text-sm break-words">{fullName}</p>
             <p className="text-xs text-slate-400">{import.meta.env.VITE_CLINIC_DEMO ? 'نسخه نمایشی' : 'مطب دندانپزشکی'}</p>
           </div>
         </div>
-      </div>
+        <span className="hidden lg:block text-xs mt-2 text-teal-200">ویرایش نام پزشک</span>
+      </button>
+      <Dialog open={!!name} onClose={() => { if (!busy) setName(null) }} title="ویرایش نام پزشک" className="text-slate-900">
+        {name && <form className="space-y-4" onSubmit={saveProfile}>
+          <label className="block">نام
+            <Input required maxLength={150} value={name.first_name}
+              onChange={e => setName({ ...name, first_name: e.target.value })} />
+          </label>
+          <label className="block">نام خانوادگی
+            <Input required maxLength={150} value={name.last_name}
+              onChange={e => setName({ ...name, last_name: e.target.value })} />
+          </label>
+          <Button disabled={busy}>ذخیره</Button>
+        </form>}
+      </Dialog>
 
       <nav className="flex flex-1 overflow-x-auto lg:block p-2 lg:p-4 lg:space-y-1 whitespace-nowrap">
         {navItems.map(({ to, icon: Icon, label }) => (

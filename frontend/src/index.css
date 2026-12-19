@@ -72,3 +72,14 @@ tbody tr:hover { background: #f7fcfb; }
   tr, .metric, .teeth { break-inside: avoid; }
   .overflow-x-auto { overflow: visible; }
 }
+
+a.metric, button.metric {
+  text-align: right;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.metric svg { color: #08766e; margin-bottom: .65rem; width: 1.3rem; }
+a.metric:hover, button.metric:hover, .metric[aria-pressed=true] {
+  background: #effbf8;
+  border-color: #15978d;
+}
