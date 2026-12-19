@@ -14,7 +14,7 @@ import { Pencil, CheckCircle, XCircle } from 'lucide-react'
 
 const emptyForm = {
   patient: '', date: '',
-  time: '09:00', service_type: 'checkup', status: 'scheduled', notes: ''
+  time: '09:00', service_type: 'checkup', price: '', status: 'scheduled', notes: ''
 }
 
 interface EditorProps {
@@ -29,7 +29,7 @@ export function AppointmentEditor({ editing, date, onClose, onSaved }: EditorPro
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(editing ? {
     patient: String(editing.patient), date: editing.date, time: editing.time.slice(0, 5),
-    service_type: editing.service_type, status: editing.status, notes: editing.notes,
+    service_type: editing.service_type, price: editing.price ?? '', status: editing.status, notes: editing.notes,
   } : { ...emptyForm, date: date || clinicDate() })
 
   useEffect(() => {
@@ -42,11 +42,12 @@ export function AppointmentEditor({ editing, date, onClose, onSaved }: EditorPro
     if (!form.patient) { toast.error('بیمار را انتخاب کنید'); return }
     setSaving(true)
     try {
+      const payload = { ...form, price: form.price || null }
       if (editing) {
-        await api.put(`/appointments/${editing.id}/`, form)
+        await api.put(`/appointments/${editing.id}/`, payload)
         toast.success('نوبت ویرایش شد')
       } else {
-        await api.post('/appointments/', form)
+        await api.post('/appointments/', payload)
         toast.success('نوبت ثبت شد')
       }
       onSaved(form.date)
@@ -87,6 +88,22 @@ export function AppointmentEditor({ editing, date, onClose, onSaved }: EditorPro
             <Select value={form.service_type} onChange={e => setForm(f => ({ ...f, service_type: e.target.value }))}>
               {Object.entries(SERVICE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="service-price">قیمت خدمت (تومان)</Label>
+            <Input id="service-price" dir="ltr" inputMode="numeric" pattern="[0-9]{0,12}"
+              title="حداکثر ۱۲ رقم، بدون اعشار" placeholder="اختیاری" value={form.price}
+              onChange={event => {
+                const price = event.target.value.replace(/[,٬ ]/g, '')
+                  .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+                  .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+                setForm(previous => ({ ...previous, price }))
+              }} />
+            {form.price && <p className="text-sm text-teal-700" aria-live="polite">
+              {/^[0-9]{1,12}$/.test(form.price)
+                ? Number(form.price).toLocaleString('fa-IR') + ' تومان'
+                : 'مبلغ را با حداکثر ۱۲ رقم و بدون اعشار وارد کنید.'}
+            </p>}
           </div>
           <div className="space-y-1">
             <Label>وضعیت</Label>

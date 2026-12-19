@@ -126,7 +126,9 @@ function DailySchedule({ day, onRefresh, onEdit, onDay }: ScheduleProps) {
           visits.map(visit => <div key={visit.id} className="flex flex-wrap gap-3 items-center border-t border-slate-100 py-3 text-sm">
             <time dir="ltr" className="font-bold text-teal-800">{visit.time.slice(0, 5)}</time>
             <Link className="font-semibold hover:underline min-w-32" to={'/patients/' + visit.patient}>{visit.patient_name}</Link>
-            <span className="min-w-20">{SERVICE_LABELS[visit.service_type]}</span>
+            <span className="min-w-20">{SERVICE_LABELS[visit.service_type]}
+              {visit.price != null && <span className="block text-xs text-slate-500">{Number(visit.price).toLocaleString('fa-IR')} تومان</span>}
+            </span>
             <AppointmentStatusBadge status={visit.status} />
             <div className="mr-auto flex items-center">
               {visit.status === 'completed' && <Link className="text-teal-700 hover:underline" to={'/patients/' + visit.patient}>پرونده و درمان</Link>}

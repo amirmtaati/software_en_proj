@@ -19,6 +19,7 @@ export interface Appointment {
   date: string
   time: string
   service_type: string
+  price: string | null
   status: 'scheduled' | 'completed' | 'cancelled'
   notes: string
   created_at: string

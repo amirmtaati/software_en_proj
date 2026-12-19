@@ -16,7 +16,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { ArrowRight, Plus } from 'lucide-react'
 
-const emptyTreatment = { tooth: '', description: '', cost: '', date: '', appointment: '' }
+const emptyTreatment = { tooth: '', description: '', date: '', appointment: '' }
 
 export default function PatientDetailPage() {
   const { id } = useParams()
@@ -31,12 +31,17 @@ function PatientRecord({ id }: { id: string }) {
   const [loading, setLoading] = useState(true)
   const [treatmentDialog, setTreatmentDialog] = useState(false)
   const [tForm, setTForm] = useState({ ...emptyTreatment })
+  const [manualCost, setManualCost] = useState<string | null>(null)
+  const linked = appointments.find(visit => String(visit.id) === tForm.appointment)
+  const firstTreatment = linked && !treatments.some(row => row.appointment === linked.id)
+  const cost = manualCost ?? (firstTreatment ? linked.price : null) ?? ''
   const [saving, setSaving] = useState(false)
 
   const [selected, setSelected] = useState<number | null>(null)
   const visible = selected ? treatments.filter(t => t.tooth === selected) : treatments
 
   function openTreatment(appointment?: Appointment) {
+    setManualCost(null)
     setTForm({
       ...emptyTreatment,
       date: appointment?.date ?? clinicDate(),
@@ -71,7 +76,7 @@ function PatientRecord({ id }: { id: string }) {
     setSaving(true)
     try {
       const response = await api.post<Treatment>('/treatments/', {
-        ...tForm, patient: id, appointment: tForm.appointment || null, tooth: tForm.tooth || null,
+        ...tForm, cost, patient: id, appointment: tForm.appointment || null, tooth: tForm.tooth || null,
       })
       setTreatments([response.data, ...treatments].sort((a, b) => b.date.localeCompare(a.date)))
       setSelected(response.data.tooth)
@@ -136,6 +141,7 @@ function PatientRecord({ id }: { id: string }) {
                   <th className="text-right py-3 px-6 font-medium">تاریخ</th>
                   <th className="text-right py-3 px-6 font-medium">ساعت</th>
                   <th className="text-right py-3 px-6 font-medium">خدمت</th>
+                  <th className="text-right py-3 px-6 font-medium">قیمت (تومان)</th>
                   <th className="text-right py-3 px-6 font-medium">وضعیت</th>
                 </tr>
               </thead>
@@ -145,6 +151,7 @@ function PatientRecord({ id }: { id: string }) {
                     <td className="py-3 px-6">{persianDate(a.date)}</td>
                     <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                     <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
+                    <td className="py-3 px-6">{a.price == null ? '—' : Number(a.price).toLocaleString('fa-IR')}</td>
                     <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} />
                       {a.status === 'completed' && <Button variant="link" size="sm"
                         onClick={() => openTreatment(a)}>ثبت درمان این نوبت</Button>}</td>
@@ -202,7 +209,7 @@ function PatientRecord({ id }: { id: string }) {
           </div>
           <div className="space-y-1">
             <Label>هزینه (تومان) *</Label>
-            <Input type="number" value={tForm.cost} onChange={e => setTForm(f => ({ ...f, cost: e.target.value }))} required min="0" />
+            <Input type="number" value={cost} onChange={e => setManualCost(e.target.value)} required min="0" />
           </div>
           <label className="block text-sm">شماره دندان
             <select className="block w-full border border-gray-300 rounded-md h-10" value={tForm.tooth}

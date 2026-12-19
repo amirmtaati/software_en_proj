@@ -35,6 +35,19 @@ class ClinicTests(APITestCase):
         self.assertEqual(self.client.patch(url + 'complete/').status_code, 400)
         self.visit()
 
+    def test_booking_price_is_optional_and_separate_from_income(self):
+        pk = self.visit(price='1250000')
+        url = f'/api/appointments/{pk}/'
+        self.assertEqual(self.client.get(url).data['price'], '1250000')
+        for invalid in ('-1', '2.5', '1000000000000'):
+            self.assertEqual(self.client.patch(url, {'price': invalid}).status_code, 400)
+        self.client.patch(url + 'complete/')
+        self.assertEqual(self.client.get(url).data['price'], '1250000')
+        self.assertEqual(self.client.get('/api/dashboard/stats/').data['today_income'], 0)
+        for value in ('0', None):
+            response = self.client.patch(url, {'price': value}, format='json')
+            self.assertEqual(response.data['price'], value)
+
     def test_distinct_daily_patients(self):
         self.visit()
         self.visit(time='11:00')

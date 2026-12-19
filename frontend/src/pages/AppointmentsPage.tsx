@@ -86,6 +86,7 @@ export default function AppointmentsPage() {
                     <th className="text-right py-3 px-6 font-medium">تاریخ</th>
                     <th className="text-right py-3 px-6 font-medium">ساعت</th>
                     <th className="text-right py-3 px-6 font-medium">خدمت</th>
+                    <th className="text-right py-3 px-6 font-medium">قیمت (تومان)</th>
                     <th className="text-right py-3 px-6 font-medium">وضعیت</th>
                     <th className="py-3 px-6"></th>
                   </tr>
@@ -97,6 +98,7 @@ export default function AppointmentsPage() {
                       <td className="py-3 px-6">{persianDate(a.date)}</td>
                       <td className="py-3 px-6">{a.time.substring(0, 5)}</td>
                       <td className="py-3 px-6">{SERVICE_LABELS[a.service_type]}</td>
+                      <td className="py-3 px-6">{a.price == null ? '—' : Number(a.price).toLocaleString('fa-IR')}</td>
                       <td className="py-3 px-6"><AppointmentStatusBadge status={a.status} /></td>
                       <td className="py-3 px-6">
                         <AppointmentActions visit={a} onChange={refreshAppointments}
