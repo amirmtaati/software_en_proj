@@ -1,9 +1,9 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from django.db import transaction
 from django.utils import timezone
 from django.contrib.auth import authenticate
 from django.db.models import Sum, Q
-from rest_framework import viewsets, status
+from rest_framework import serializers, viewsets, status
 from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -26,15 +26,43 @@ def login_view(request):
     return Response({'error': 'نام کاربری یا رمز عبور اشتباه است'}, status=status.HTTP_401_UNAUTHORIZED)
 
 
+class DoctorName(serializers.Serializer):
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+
+
+@api_view(['GET', 'PUT'])
+def profile(request):
+    doctor = request.user
+    if request.method == 'PUT':
+        name = DoctorName(data=request.data)
+        name.is_valid(raise_exception=True)
+        doctor.first_name = name.validated_data['first_name']
+        doctor.last_name = name.validated_data['last_name']
+        doctor.save(update_fields=['first_name', 'last_name'])
+    return Response(DoctorName(doctor).data)
+
+
 @api_view(['POST'])
 def logout_view(request):
     request.user.auth_token.delete()
     return Response({'message': 'خروج موفق'})
 
 
+class DayFilter(serializers.Serializer):
+    date = serializers.DateField(required=False, allow_null=True)
+
+    def validate_date(self, value):
+        if value == date.max:
+            raise serializers.ValidationError('تاریخ خارج از محدوده است.')
+        return value
+
+
 @api_view(['GET'])
 def dashboard_stats(request):
-    today = timezone.localdate()
+    filters = DayFilter(data=request.query_params)
+    filters.is_valid(raise_exception=True)
+    today = filters.validated_data.get('date') or timezone.localdate()
     tomorrow = today + timedelta(days=1)
 
     today_appointments = Appointment.objects.filter(date=today, patient__is_active=True).exclude(status="cancelled").select_related("patient")
@@ -91,7 +119,9 @@ class AppointmentViewSet(VisitViewSet):
 
     def get_queryset(self):
         qs = Appointment.objects.filter(patient__is_active=True).select_related('patient')
-        date_filter = self.request.query_params.get('date')
+        filters = DayFilter(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        date_filter = filters.validated_data.get('date')
         patient_id = self.request.query_params.get('patient')
         status_filter = self.request.query_params.get('status')
         if date_filter:
@@ -106,8 +136,6 @@ class AppointmentViewSet(VisitViewSet):
     @transaction.atomic
     def complete(self, request, pk=None):
         appt = self.get_object()
-        if appt.status == 'cancelled':
-            return Response({'detail': 'این نوبت لغو شده است.'}, status=400)
         serializer = self.get_serializer(appt, data={'status': 'completed'}, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -119,6 +147,10 @@ class TreatmentViewSet(VisitViewSet):
 
     def get_queryset(self):
         qs = Treatment.objects.select_related('patient', 'appointment')
+        filters = DayFilter(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        if filters.validated_data.get('date'):
+            qs = qs.filter(date=filters.validated_data['date'])
         patient_id = self.request.query_params.get('patient')
         if patient_id:
             qs = qs.filter(patient_id=patient_id)

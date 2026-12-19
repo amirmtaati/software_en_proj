@@ -77,3 +77,57 @@ class ClinicTests(APITestCase):
     def test_reports_require_login(self):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get('/api/report/').status_code, 401)
+
+    def test_cancelled_visit_must_be_rescheduled_before_completion(self):
+        pk = self.visit(status='cancelled')
+        url = f'/api/appointments/{pk}/'
+        change = {**self.booking, 'status': 'completed'}
+        self.assertEqual(self.client.put(url, change, format='json').status_code, 400)
+        self.assertEqual(self.client.patch(url, {'status': 'completed'}).status_code, 400)
+        self.assertEqual(self.client.patch(url, {'status': 'scheduled'}).status_code, 200)
+        self.assertEqual(self.client.patch(url + 'complete/').status_code, 200)
+
+    def test_patient_edit_cannot_skip_archive(self):
+        pk = self.visit()
+        url = f'/api/patients/{self.patient.pk}/'
+        result = self.client.patch(url, {'is_active': False, 'first_name': 'سارا'}, format='json')
+        self.assertTrue(result.data['is_active'])
+        self.assertEqual(result.data['first_name'], 'سارا')
+        self.client.delete(url)
+        self.assertEqual(Appointment.objects.get(pk=pk).status, 'cancelled')
+
+    def test_selected_day_and_cost_correction(self):
+        day = self.today - timedelta(days=1)
+        self.visit(date=day)
+        self.visit(date=day, time='11:00', status='completed')
+        self.visit(date=day, time='12:00', status='cancelled')
+        self.visit()
+        treatment = Treatment.objects.create(patient=self.patient, description='ترمیم', date=day, cost=100)
+        Treatment.objects.create(patient=self.patient, description='معاینه', date=self.today, cost=500)
+        url = '/api/dashboard/stats/'
+        stats = self.client.get(url, {'date': day}).data
+        self.assertEqual(stats['today_patients'], 1)
+        self.assertEqual(stats['today_appointments'], 2)
+        self.assertEqual(stats['tomorrow_appointments'], 1)
+        self.assertEqual(stats['today_income'], 100)
+        rows = self.client.get('/api/treatments/', {'date': day}).data
+        self.assertEqual([row['id'] for row in rows], [treatment.pk])
+        self.client.patch(f'/api/treatments/{treatment.pk}/', {'cost': 200}, format='json')
+        self.assertEqual(self.client.get(url, {'date': day}).data['today_income'], 200)
+        self.assertEqual(self.client.get(url).data['today_income'], 500)
+        self.assertEqual(self.client.get('/api/report/').data['income'], 700)
+
+    def test_invalid_date_filter(self):
+        for path in ('dashboard/stats', 'appointments', 'treatments'):
+            response = self.client.get(f'/api/{path}/', {'date': '2026-02-31'})
+            self.assertEqual(response.status_code, 400)
+
+    def test_doctor_name_persists_without_changing_login(self):
+        url = '/api/auth/profile/'
+        name = {'first_name': 'مینا', 'last_name': 'کریمی'}
+        self.assertEqual(self.client.put(url, {**name, 'username': 'other'}).status_code, 200)
+        self.assertEqual(self.client.get(url).data, name)
+        self.assertEqual(User.objects.get().username, 'doctor')
+        self.assertEqual(self.client.put(url, {**name, 'first_name': ' '}).status_code, 400)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(url).status_code, 401)

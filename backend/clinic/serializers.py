@@ -20,6 +20,7 @@ class PatientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Patient
+        read_only_fields = ['is_active']
         fields = '__all__'
 
     def to_internal_value(self, data):
@@ -43,6 +44,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
         day = attrs.get('date', getattr(current, 'date', None))
         time = attrs.get('time', getattr(current, 'time', None))
         state = attrs.get('status', getattr(current, 'status', 'scheduled'))
+        if current and current.status == 'cancelled' and state == 'completed':
+            raise serializers.ValidationError('برای تکمیل، ابتدا نوبت لغوشده را دوباره برنامه‌ریزی کنید.')
         if current and current.treatments.exists():
             if patient != current.patient or state != 'completed':
                 raise serializers.ValidationError('برای این نوبت درمان ثبت شده است.')

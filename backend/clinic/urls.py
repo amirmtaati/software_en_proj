@@ -9,6 +9,7 @@ router.register('treatments', views.TreatmentViewSet, basename='treatment')
 
 urlpatterns = [
     path('auth/login/', views.login_view),
+    path('auth/profile/', views.profile),
     path('auth/logout/', views.logout_view),
     path('report/', views.report),
     path('dashboard/stats/', views.dashboard_stats),
