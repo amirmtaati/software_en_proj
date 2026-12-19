@@ -15,7 +15,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         # Create doctor user
-        if not User.objects.filter(username='doctor').exists():
+        if not User.objects.exists():
             User.objects.create_superuser(
                 username='doctor',
                 password='doctor123',
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             )
             self.stdout.write(self.style.SUCCESS('کاربر doctor ساخته شد'))
         else:
-            self.stdout.write('کاربر doctor از قبل وجود دارد')
+            self.stdout.write('حساب پزشک از قبل وجود دارد')
 
         # Sample patients
         patients_data = [
@@ -80,8 +80,6 @@ class Command(BaseCommand):
             self.add_history(patients, today)
 
         self.stdout.write(self.style.SUCCESS('داده‌های اولیه با موفقیت ثبت شدند'))
-        self.stdout.write('  نام کاربری: doctor')
-        self.stdout.write('  رمز عبور: doctor123')
 
     def add_history(self, patients, today):
         examples = [

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api, { errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,12 @@ export default function LoginPage() {
   const [form, setForm] = useState({ username: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const [clinic, setClinic] = useState('مطب دندانپزشکی')
+  useEffect(() => {
+    api.get('/branding/').then(response => setClinic(response.data.clinic_name))
+      .catch(() => setClinic('مطب دندانپزشکی'))
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,7 +43,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl">
             🦷
           </div>
-          <CardTitle className="text-2xl">مطب دندانپزشکی</CardTitle>
+          <CardTitle className="text-2xl break-words">{clinic}</CardTitle>
           <p className="text-sm text-gray-500 mt-1">{import.meta.env.VITE_CLINIC_DEMO ? 'نسخه نمایشی • داده‌های آزمایشی' : 'لطفاً وارد شوید'}</p>
         </CardHeader>
         <CardContent>

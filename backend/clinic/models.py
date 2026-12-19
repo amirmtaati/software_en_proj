@@ -67,3 +67,12 @@ class Treatment(models.Model):
 
     def __str__(self):
         return f"{self.patient} - {self.date} - {self.cost}"
+
+
+class ClinicProfile(models.Model):
+    doctor = models.OneToOneField('auth.User', on_delete=models.CASCADE)
+    clinic_name = models.CharField(max_length=120, default='مطب دندانپزشکی')
+    phone = models.CharField(max_length=30, blank=True)
+    address = models.CharField(max_length=300, blank=True)
+    specialty = models.CharField(max_length=100, blank=True)
+    license_number = models.CharField(max_length=40, blank=True)

@@ -131,3 +131,55 @@ class ClinicTests(APITestCase):
         self.assertEqual(self.client.put(url, {**name, 'first_name': ' '}).status_code, 400)
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(url).status_code, 401)
+
+
+class SettingsTests(APITestCase):
+    def setUp(self):
+        self.doctor = User.objects.create_user('doctor', password='initial-course-login')
+        self.client.force_authenticate(self.doctor)
+
+    def test_profile_and_public_name(self):
+        url = '/api/settings/'
+        data = self.client.get(url).data
+        self.assertEqual(data['clinic_name'], 'مطب دندانپزشکی')
+        data.update(first_name='علی', last_name='رضایی', clinic_name='لبخند',
+                    phone='۰۲۱', specialty='ارتودنسی', license_number='123',
+                    address='تهران', email='example@example.org')
+        self.assertEqual(self.client.put(url, data, format='json').status_code, 200)
+        self.assertEqual(self.client.get(url).data, data)
+        invalid = {**data, 'clinic_name': ' ', 'first_name': 'سارا'}
+        self.assertEqual(self.client.put(url, invalid, format='json').status_code, 400)
+        self.assertEqual(self.client.get(url).data, data)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/branding/').data, {'clinic_name': 'لبخند'})
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.put('/api/auth/account/', {}).status_code, 401)
+
+    def test_credentials_require_confirmation_and_new_login(self):
+        from rest_framework.authtoken.models import Token
+
+        token = Token.objects.create(user=self.doctor)
+        self.client.force_authenticate(None)
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + token.key)
+        url = '/api/auth/account/'
+        data = dict(username='dentist', current_password='initial-course-login',
+                    new_password='fresh-course-login', confirmation='fresh-course-login')
+        for change in ({'current_password': 'wrong'}, {'confirmation': 'different'},
+                       {'new_password': 'abc', 'confirmation': 'abc'}, {'username': 'bad name'}):
+            self.assertEqual(self.client.put(url, {**data, **change}, format='json').status_code, 400)
+        self.assertEqual(self.client.put(url, data, format='json').status_code, 204)
+        self.assertEqual(self.client.get('/api/settings/').status_code, 401)
+        self.client.credentials()
+        login = {'username': 'dentist', 'password': data['new_password']}
+        self.assertEqual(self.client.post('/api/auth/login/', login).status_code, 200)
+
+    def test_rename_and_reseed_keep_single_doctor(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        data = {'username': 'dentist', 'current_password': 'initial-course-login'}
+        self.assertEqual(self.client.put('/api/auth/account/', data, format='json').status_code, 204)
+        call_command('seed', stdout=StringIO())
+        doctor = User.objects.get()
+        self.assertEqual(doctor.username, 'dentist')
+        self.assertTrue(doctor.check_password(data['current_password']))
