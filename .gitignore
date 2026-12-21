@@ -9,3 +9,6 @@ __pycache__/
 .pnpm-store/
 node_modules/
 dist/
+
+# Local image archive downloaded from GitHub Actions
+/software-en-proj.tar.gz

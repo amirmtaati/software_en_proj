@@ -124,6 +124,23 @@ docker run --rm software-en-proj:web bun --bun run lint
 
 ## رفع اشکال
 
+### اجرای داکر بدون دسترسی به مخزن تصویر
+
+برای لینوکس x86-64 می‌توانید تصویر آماده را از [بخش Docker Compose در GitHub Actions](https://github.com/amirmtaati/software_en_proj/actions/workflows/docker.yml) دریافت کنید. با حسابی که به پروژه دسترسی دارد وارد شوید. اجرای موفق مربوط به نسخهٔ کد خود را باز کنید و در بخش Artifacts فایل `software-en-proj-linux-amd64` را بگیرید. این فایل تا هفت روز نگهداری می‌شود. در صورت انقضا، با گزینهٔ Run workflow دوباره آن را بسازید.
+
+فایل ZIP را باز کنید و `software-en-proj.tar.gz` را در پوشهٔ اصلی پروژه بگذارید. سپس این دو دستور را اجرا کنید. در این روش برای راه‌اندازی به دریافت تصویر پایه یا بسته‌های نرم‌افزاری نیاز ندارید.
+
+</div>
+
+```bash
+docker load -i software-en-proj.tar.gz
+docker compose up --no-build --pull never --wait
+```
+
+<div dir="rtl" lang="fa">
+
+این تصویر برای اجرای عادی روی [پورت ۳۱۰۰](http://127.0.0.1:3100/login) است. داده‌ها در همان حجم `clinic-data` باقی می‌مانند. پس از تغییر کد، تصویر همان نسخه را دریافت کنید یا با دسترسی به مخزن‌ها دوباره آن را بسازید.
+
 ### خطای دریافت تصویر پایه در مرحلهٔ ساخت
 
 اگر هنگام دریافت تصویر پایه خطای `403 Forbidden` یا `failed to resolve source metadata` می‌بینید، ابتدا آدرس مخزن را در خروجی داکر بررسی کنید.
