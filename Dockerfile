@@ -1,4 +1,6 @@
-FROM node:24-bookworm-slim AS web
+ARG BASE_IMAGE_PREFIX=mirror.gcr.io/library
+
+FROM ${BASE_IMAGE_PREFIX}/node:24-bookworm-slim AS web
 WORKDIR /web
 RUN npm install -g pnpm@11.25.0
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/.npmrc ./
@@ -6,7 +8,7 @@ RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 RUN VITE_API_URL=/api pnpm run build
 
-FROM python:3.12-slim
+FROM ${BASE_IMAGE_PREFIX}/python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     CLINIC_DATABASE=/data/clinic.sqlite3 DJANGO_SETTINGS_MODULE=config.docker
 WORKDIR /app

@@ -165,6 +165,31 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 ## رفع اشکال
 
+### خطای دریافت تصویر پایه در مرحلهٔ ساخت
+
+اگر هنگام ساخت پیام `load metadata` یا `failed to resolve source metadata` را می‌بینید، داکر هنوز نتوانسته مشخصات تصویر پایه را دریافت کند. پروژه به‌صورت پیش‌فرض تصویرهای رسمی Node.js و Python را از آینهٔ گوگل (`mirror.gcr.io`) می‌گیرد. برای بررسی دسترسی به هر دو تصویر، این دستورها را اجرا کنید.
+
+</div>
+
+```bash
+docker pull mirror.gcr.io/library/node:24-bookworm-slim
+docker pull mirror.gcr.io/library/python:3.12-slim
+```
+
+<div dir="rtl" lang="fa">
+
+اگر این آینه در دسترس نیست، در لینوکس یا WSL می‌توانید با دستور زیر هر دو تصویر را از Docker Hub بگیرید.
+
+</div>
+
+```bash
+BASE_IMAGE_PREFIX=docker.io/library docker compose up --build --wait
+```
+
+<div dir="rtl" lang="fa">
+
+برای استفادهٔ دائمی از Docker Hub، خط `BASE_IMAGE_PREFIX=docker.io/library` را به فایل `.env` کنار `compose.yaml` اضافه کنید. برای بازگشت به آینهٔ گوگل، همین خط را بردارید. اگر هیچ‌کدام در دسترس نیستند، با نصب پیش‌نیازهای بخش «اجرای محلی با اسکریپت»، پروژه را با `./start.sh` اجرا کنید. در این حالت [صفحهٔ ورود](http://127.0.0.1:5173/login) روی پورت ۵۱۷۳ است و پایگاه داده از داکر جداست.
+
 ### اگر صفحه در اجرای داکر باز نمی‌شود
 
 در همان رایانه‌ای که مرورگر را اجرا می‌کنید وضعیت کانتینر و پاسخ سرور را بررسی کنید. برای اجرای محلی با پورت پیش‌فرض، دستور سوم باید پاسخ ۲۰۰ و نام مطب را برگرداند.
