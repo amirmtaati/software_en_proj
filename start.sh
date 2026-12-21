@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the local course demo. Requires Bash 4.3+, Python 3 and Node.js 24.
+# Start the local course demo. Requires Bash 4.3+, Python 3.10+ and Bun.
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
@@ -7,8 +7,8 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --demo ) ]]; then
   echo "Usage: ./start.sh [--demo]" >&2
   exit 1
 fi
-if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' 2>/dev/null; then
-  echo "Install Node.js 24 or newer (including npm), then run this script again." >&2
+if ! command -v bun >/dev/null; then
+  echo "Install Bun from https://bun.sh and run this script again." >&2
   exit 1
 fi
 
@@ -22,19 +22,7 @@ if ! cmp -s backend/requirements.txt .venv/requirements.txt; then
   cp backend/requirements.txt .venv/requirements.txt
 fi
 
-cd frontend
-if [[ ! -f node_modules/vite/bin/vite.js ]] ||
-   ! cmp -s package.json node_modules/.clinic-package.json ||
-   ! cmp -s pnpm-lock.yaml node_modules/.clinic-lock.yaml; then
-  if command -v pnpm >/dev/null && [[ $(pnpm --version) == 11.* ]]; then
-    pnpm install --frozen-lockfile
-  else
-    npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
-  fi
-  cp package.json node_modules/.clinic-package.json
-  cp pnpm-lock.yaml node_modules/.clinic-lock.yaml
-fi
-cd "$root"
+(cd frontend && bun install --frozen-lockfile)
 
 data_dir="$root/.local"
 if [[ ${1:-} == --demo ]]; then
@@ -60,7 +48,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 "$python" backend/manage.py runserver 127.0.0.1:8000 --noreload &
 pids+=("$!")
-(cd frontend && exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort) &
+(cd frontend && exec bun node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort) &
 pids+=("$!")
 echo "Clinic: http://127.0.0.1:5173  |  Ctrl+C stops both servers."
 wait -n

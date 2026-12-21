@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        BASE_IMAGE_PREFIX: "${BASE_IMAGE_PREFIX:-mirror.gcr.io/library}"
+        BASE_IMAGE_PREFIX: "${BASE_IMAGE_PREFIX:-public.ecr.aws/docker/library}"
     ports:
       - "127.0.0.1:${CLINIC_PORT:-3100}:8000"
     volumes:

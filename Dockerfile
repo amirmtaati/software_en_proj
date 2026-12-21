@@ -1,14 +1,24 @@
-ARG BASE_IMAGE_PREFIX=mirror.gcr.io/library
+ARG BASE_IMAGE_PREFIX=public.ecr.aws/docker/library
+FROM ${BASE_IMAGE_PREFIX}/python:3.12-slim AS python-base
 
-FROM ${BASE_IMAGE_PREFIX}/node:24-bookworm-slim AS web
+# Fetch Bun from the package registry so Docker needs only one base image.
+FROM python-base AS bun-amd64
+ADD --checksum=sha256:ad27ca7de655a39872dbc6827bb41cd1bdc321eeeacb6d84861d28908784f7b6 \
+    https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.5.0.tgz /tmp/bun.tgz
+
+FROM python-base AS bun-arm64
+ADD --checksum=sha256:ede5afe3192cab3d7cfcb808735136e214ee831e062695aeabec5c056aed9a28 \
+    https://registry.npmjs.org/@oven/bun-linux-aarch64/-/bun-linux-aarch64-1.5.0.tgz /tmp/bun.tgz
+
+FROM bun-${TARGETARCH} AS web
+RUN tar -xzf /tmp/bun.tgz -C /usr/local --strip-components=1 package/bin/bun
 WORKDIR /web
-RUN npm install -g pnpm@11.25.0
-COPY frontend/package.json frontend/pnpm-lock.yaml frontend/.npmrc ./
-RUN pnpm install --frozen-lockfile
+COPY frontend/package.json frontend/bun.lock ./
+RUN bun install --frozen-lockfile
 COPY frontend/ ./
-RUN VITE_API_URL=/api pnpm run build
+RUN VITE_API_URL=/api bun --bun run build
 
-FROM ${BASE_IMAGE_PREFIX}/python:3.12-slim
+FROM python-base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     CLINIC_DATABASE=/data/clinic.sqlite3 DJANGO_SETTINGS_MODULE=config.docker
 WORKDIR /app
