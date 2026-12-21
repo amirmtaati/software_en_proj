@@ -1,0 +1,9 @@
+# Use the same port and volume, with a separate daily database.
+services:
+  clinic:
+    image: software-en-proj:demo
+    build:
+      args:
+        VITE_CLINIC_DEMO: "true"
+    environment:
+      CLINIC_DEMO: "1"

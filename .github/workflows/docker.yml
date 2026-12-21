@@ -1,0 +1,47 @@
+name: Docker Compose
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/docker.yml
+      - Dockerfile
+      - .dockerignore
+      - compose*.yaml
+      - start.sh
+      - backend/**
+      - frontend/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with Bun and start the application
+        run: ./start.sh
+      - name: Check the frontend and API on the published port
+        run: |
+          curl -fsS http://127.0.0.1:3100/login | grep -q 'id="root"'
+          curl -fsS http://127.0.0.1:3100/api/branding/ | grep -q 'clinic_name'
+          docker compose exec -T clinic python manage.py test clinic
+      - name: Save the Linux amd64 image for offline use
+        run: docker image save software-en-proj:local | gzip -1 > software-en-proj.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: software-en-proj-linux-amd64
+          path: software-en-proj.tar.gz
+          compression-level: 0
+          retention-days: 7
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop the test container
+        if: always()
+        run: docker compose down

@@ -1,5 +1,7 @@
 services:
   clinic:
+    image: software-en-proj:local
+    pull_policy: never
     build:
       context: .
       args:

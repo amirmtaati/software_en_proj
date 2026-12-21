@@ -14,8 +14,9 @@ FROM bun-${TARGETARCH} AS web
 RUN tar -xzf /tmp/bun.tgz -C /usr/local --strip-components=1 package/bin/bun
 WORKDIR /web
 COPY frontend/package.json frontend/bun.lock ./
-RUN bun install --frozen-lockfile
+RUN bun --version && bun install --frozen-lockfile
 COPY frontend/ ./
+ARG VITE_CLINIC_DEMO=
 RUN VITE_API_URL=/api bun --bun run build
 
 FROM python-base

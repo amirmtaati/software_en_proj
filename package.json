@@ -1,7 +1,0 @@
-{
-  "private": true,
-  "scripts": {
-    "start": "bash ./start.sh",
-    "demo": "bash ./start.sh --demo"
-  }
-}
