@@ -1,32 +1,20 @@
-# React + TypeScript + Vite
+<div dir="rtl" lang="fa">
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+# رابط کاربری مطب
 
-Currently, two official plugins are available:
+برای اجرای کامل در ویندوز، [راهنمای نصب و اجرا](../docs/windows-fa.md) را بخوانید. برای اجرای رابط به‌تنهایی، ابتدا مطمئن شوید که [سرور محلی](http://127.0.0.1:8000/api/branding/) پاسخ می‌دهد. سپس از داخل پوشهٔ `frontend` در PowerShell اجرا کنید.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+</div>
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm.cmd install --no-package-lock --no-audit --no-fund
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+<div dir="rtl" lang="fa">
+
+[صفحهٔ ورود](http://127.0.0.1:5173/login) را باز کنید. [کلاینت](src/api/client.ts) به‌صورت پیش‌فرض به `http://127.0.0.1:8000/api` متصل می‌شود. در ساخت Docker، مقدار `VITE_API_URL` برابر `/api` است.
+
+برای بررسی کد، فرمان `npm.cmd run lint` و برای بررسی TypeScript و ساخت خروجی در پوشهٔ `dist` فرمان `npm.cmd run build` را اجرا کنید. نسخه‌های قفل‌شده در `bun.lock` برای ساخت با Bun استفاده می‌شوند. npm ممکن است نسخه‌های سازگار دیگری نصب کند.
+
+</div>

@@ -1,12 +1,10 @@
-# AGENT.md — Implementation Guide for Dental Clinic Management System
+# Dental Clinic Management System — Development Notes
 
-You are an AI coding agent tasked with building a **limited-scope dental clinic management system** for a university Software Engineering course project.
-
-Follow the requirements in `SPEC.md` strictly. Do **not** expand the scope.
+This document describes the original implementation plan for the software engineering course. The [course specification](SPEC%281%29.md) records the initial requirements. See the [project overview](docs/project-fa.md) for the implemented behavior and the [Windows guide](docs/windows-fa.md) for setup.
 
 ---
 
-## 1. Project Goals (Read Carefully)
+## 1. Project Goals
 
 - Single-user system (only one doctor / admin).
 - Full **Farsi (Persian)** interface + **RTL**.
@@ -160,7 +158,7 @@ class Treatment(models.Model):
 
 ---
 
-## 5. Implementation Order (Follow This)
+## 5. Implementation Order
 
 1. Backend: models → migrations → serializers → views → urls
 2. Create seed data / superuser
@@ -181,7 +179,7 @@ class Treatment(models.Model):
 
 - Keep code clean and readable (this is a student project).
 - Prefer simple solutions over clever ones.
-- Do not add features outside SPEC.md.
+- Keep the features within the course specification.
 - Use TypeScript properly on the frontend.
 - Handle basic validation both on frontend and backend.
 - Use meaningful Persian labels everywhere.
@@ -201,7 +199,7 @@ The final README must include:
 
 ---
 
-## 8. Final Checklist Before Finishing
+## 8. Acceptance Checklist
 
 - [ ] Only one user can log in
 - [ ] All UI is Farsi + RTL
@@ -213,7 +211,3 @@ The final README must include:
 - [ ] shadcn/ui is used
 - [ ] Code is simple and suitable for university evaluation
 
----
-
-**Important:**  
-This is a **student project**. Prioritize clarity, correctness, and completeness of the limited scope over advanced features or perfect architecture.
